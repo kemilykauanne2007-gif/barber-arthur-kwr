@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>KWR BARBEARIAS - Agendamentos Arthur</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/normalize/8.0.1/normalize.min.css">
+<style>
+body { font-family: 'Arial', sans-serif; margin:0; padding:0; }
+.container { max-width:800px; margin:0 auto; padding:20px; }
+h1, h2 { text-align:center; }
+label { display:block; margin-top:10px; margin-bottom:5px; }
+select, input { width:100%; padding:8px; margin-bottom:10px; }
+button { padding:10px 15px; background-color:#ffcc00; border:none; cursor:pointer; font-weight:bold; }
+button:disabled { background-color:#ccc; cursor:not-allowed; }
+.horario { margin:5px; padding:10px 15px; border-radius:5px; border:1px solid #ddd; display:inline-block; cursor:pointer; }
+.disponivel { background-color:#e0e0e0; }
+.reservado { background-color:#aaa; cursor:not-allowed; }
+</style>
+</head>
+<body>
+
+<div class="container">
+<h1>KWR BARBEARIAS</h1>
+<h2>Agendamentos Arthur</h2>
+
+<h3>Nossos Serviços</h3>
+<ul>
+<li>Corte Masculino - R$45</li>
+<li>Corte + Sobrancelha - R$50</li>
+<li>Corte + Barba + Sobrancelha - R$80</li>
+<li>Corte Infantil - R$50</li>
+<li>Barba - R$30</li>
+<li>Sobrancelha - R$15</li>
+<li>Pézinho - R$20</li>
+<li>Raspar na lâmina - R$25</li>
+</ul>
+
+<h3>Agende seu horário</h3>
+
+<label for="servico">Escolha o serviço:</label>
+<select id="servico">
+  <option>Corte Masculino - R$45</option>
+  <option>Corte + Sobrancelha - R$50</option>
+  <option>Corte + Barba + Sobrancelha - R$80</option>
+  <option>Corte Infantil - R$50</option>
+  <option>Barba - R$30</option>
+  <option>Sobrancelha - R$15</option>
+  <option>Pézinho - R$20</option>
+  <option>Raspar na lâmina - R$25</option>
+</select>
+
+<label for="data">Escolha a data:</label>
+<input type="date" id="data" />
+
+<div id="horarios"></div>
+
+<label for="nome">Seu nome:</label>
+<input type="text" id="nome" placeholder="Digite seu nome" />
+
+<label for="telefone">Seu telefone:</label>
+<input type="text" id="telefone" placeholder="Digite seu telefone" />
+
+<button id="reservar">Reservar Agora</button>
+</div>
+
+<script>
+// Base local para agendamentos
+let agendamentos = [
+  // Exemplo: {data:"2026-02-18", hora:"13:30", servico:"Corte Masculino", nome:"João", telefone:"12345"}
+];
+
+let horarioSelecionado = null;
+
+// Horários permitidos por dia
+function horarioDisponivel(diaSemana,hora,minuto){
+  if(diaSemana===0) return false; // domingo fechado
+  if([1,2,3].includes(diaSemana)){ // segunda a quarta
+    if(hora<13 || hora>=20) return false;
+    if(hora===16 && minuto<30) return false;
+    return true;
+  }
+  if([4,5,6].includes(diaSemana)){ // quinta a sábado
+    if(hora>=9 && hora<12) return true;
+    if((hora===13 && minuto>=30) || hora===14 || hora===15) return true;
+    if(hora===16 && minuto>=30 && hora<20) return true;
+    return false;
+  }
+  return false;
+}
+
+// Gerar horários para o cliente clicar
+function gerarHorarios(){
+  let dataInput = document.getElementById("data").value;
+  if(!dataInput) return;
+  let container = document.getElementById("horarios");
+  container.innerHTML = "";
+
+  let data = new Date(dataInput);
+  const diaSemana = data.getDay();
+
+  for(let h=0; h<24; h++){
+    for(let m of [0,30]){
+      if(horarioDisponivel(diaSemana,h,m)){
+        let horaStr = `${h.toString().padStart(2,'0')}:${m.toString().padStart(2,'0')}`;
+        let reserva = agendamentos.find(a=>a.data===dataInput && a.hora===horaStr);
+        let btn = document.createElement("button");
+        btn.classList.add("horario");
+        if(reserva){
+          btn.innerText = `${horaStr} (Reservado)`;
+          btn.classList.add("reservado");
+          btn.disabled = true;
+        } else {
+          btn.innerText = horaStr;
+          btn.classList.add("disponivel");
+          btn.onclick = ()=>{ horarioSelecionado = horaStr; highlightHorario(btn); };
+        }
+        container.appendChild(btn);
+      }
+    }
+  }
+}
+
+function highlightHorario(btn){
+  document.querySelectorAll('.horario').forEach(b=>b.style.border='1px solid #ddd');
+  btn.style.border='2px solid #ffcc00';
+}
+
+// Evento atualizar horários
+document.getElementById("data").addEventListener("change", gerarHorarios);
+
+// Evento botão reservar
+document.getElementById("reservar").addEventListener("click", ()=>{
+  let dataInput = document.getElementById("data").value;
+  let servico = document.getElementById("servico").value;
+  let nome = document.getElementById("nome").value.trim();
+  let telefone = document.getElementById("telefone").value.trim();
+
+  if(!dataInput || !horarioSelecionado || !nome || !telefone){
+    alert("Preencha todos os campos e selecione um horário.");
+    return;
+  }
+
+  agendamentos.push({data:dataInput, hora:horarioSelecionado, servico, nome, telefone});
+  alert(`Horário ${horarioSelecionado} reservado com sucesso!`);
+  gerarHorarios();
+  horarioSelecionado = null;
+});
+</script>
